@@ -57,7 +57,10 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
   const changed = new Set((myChanges ?? []).map((c) => c.slot_id));
   const onAirAny = (checkins ?? []).some((c) => !c.checked_out_at);
   const inWin = (s: { start_at: string; end_at: string }) => now >= new Date(s.start_at).getTime() - 3600_000 && now <= new Date(s.end_at).getTime();
-  const swapCands = (teamToday ?? []).filter(inWin);
+  // Tukar shift: semua slot talent lain hari ini yang belum selesai (tidak lagi dibatasi 1 jam sebelum mulai)
+  const swapCands = (teamToday ?? []).filter((s) => now <= new Date(s.end_at).getTime());
+  // Panel "Absen di luar jadwal" dibuka otomatis kalau tombol absen slot sendiri belum muncul
+  const focusNotOpen = !!focus && now < new Date(focus.start_at).getTime() - 3600_000;
   const movable = slots.filter((s) => !inWin(s) && new Date(s.end_at).getTime() > now && !ci.has(s.slot_id) && !changed.has(s.slot_id));
   const myTodayOpen = todays.find((s) => !ci.has(s.slot_id) && !changed.has(s.slot_id) && !inWin(s));
   const menit = (pay ?? []).reduce((a, p) => a + (p.live_minutes ?? 0), 0);
@@ -127,7 +130,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
           </form>
           )
         )}
-        {!inWindow && !c && <p className="meta">Tombol absen muncul pukul {jam(new Date(start - 60 * 60_000).toISOString())}.</p>}
+        {!inWindow && !c && <p className="meta">Tombol absen muncul pukul {jam(new Date(start - 60 * 60_000).toISOString())}. Mau menggantikan talent lain atau live lebih awal? Pakai &quot;Absen di luar jadwal&quot; di bawah.</p>}
         {onAir && (
           <>
             <div className="onair"><span className="dot" aria-hidden />Absen {jam(c!.checked_in_at)}. Tekan Selesai live setelah selesai.</div>
@@ -165,13 +168,13 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
       {hero}
 
       {!onAirAny && (
-        <details className="panel" style={{ marginTop: 4 }}>
+        <details className="panel" style={{ marginTop: 4 }} open={focusNotOpen || undefined}>
           <summary><strong style={{ fontFamily: "var(--disp)", fontSize: "1.1rem" }}>Absen di luar jadwal</strong> <span className="muted small">live wajib sesuai jadwal; kalau berubah, pastikan sudah izin</span></summary>
           <div className="change-forms">
             <form action={absenLuarJadwal}>
               <h4>Tukar shift: aku menggantikan talent lain</h4>
               <input type="hidden" name="kind" value="tukar_shift" />
-              {swapCands.length === 0 ? <p className="small muted">Tidak ada slot talent lain yang sedang berjalan sekarang.</p> : (
+              {swapCands.length === 0 ? <p className="small muted">Tidak ada slot talent lain yang belum selesai hari ini.</p> : (
                 <>
                   <select name="slot_id" required defaultValue="" aria-label="Slot yang digantikan">
                     <option value="" disabled>Pilih slot yang kamu gantikan</option>
