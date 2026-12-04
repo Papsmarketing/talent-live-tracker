@@ -55,7 +55,12 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
   const hadir = past.filter((m) => m.state === "hadir").length;
   const nickOf = (id: string) => (dir ?? []).find((d) => d.id === id)?.nickname ?? "?";
   const changed = new Set((myChanges ?? []).map((c) => c.slot_id));
-  const onAirAny = (checkins ?? []).some((c) => !c.checked_out_at);
+  // Absen yang belum ditutup dianggap selesai otomatis begitu jam akhir slotnya lewat
+  const openIds = (checkins ?? []).filter((c) => !c.checked_out_at).map((c) => c.slot_id);
+  const { data: openSlots } = openIds.length
+    ? await supabase.from("schedule_slots").select("id, end_at").in("id", openIds)
+    : { data: [] as { id: string; end_at: string }[] };
+  const onAirAny = (openSlots ?? []).some((s) => now <= new Date(s.end_at).getTime());
   const inWin = (s: { start_at: string; end_at: string }) => now >= new Date(s.start_at).getTime() - 3600_000 && now <= new Date(s.end_at).getTime();
   // Tukar shift: semua slot talent lain hari ini yang belum selesai (tidak lagi dibatasi 1 jam sebelum mulai)
   const swapCands = (teamToday ?? []).filter((s) => now <= new Date(s.end_at).getTime());
