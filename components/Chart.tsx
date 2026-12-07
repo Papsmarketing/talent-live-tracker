@@ -46,3 +46,45 @@ function niceMax(v: number) {
 }
 const fmt = (n: number) => new Intl.NumberFormat("id-ID").format(Math.round(n));
 const short = (n: number) => (n >= 1000 ? `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(n / 1000)}rb` : fmt(n));
+
+export const SERIES_COLORS = ["#e6397a", "#1f8fd6", "#e8a000", "#2a9d5c", "#7b4fd6"];
+
+/** Grafik garis beberapa seri (satu garis per talent). Nilai null = tidak ada live, garis terputus. */
+export function LineChart({ labels, series, title, unit = "", height = 220 }: {
+  labels: string[]; series: { name: string; color: string; values: (number | null)[] }[]; title: string; unit?: string; height?: number;
+}) {
+  const W = 720, H = height, padL = 44, padB = 26, padT = 10;
+  const all = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
+  const nice = niceMax(Math.max(1, ...all));
+  const step = (W - padL - 12) / Math.max(1, labels.length - 1);
+  const x = (i: number) => padL + 6 + i * step;
+  const y = (v: number) => padT + (H - padT - padB) * (1 - v / nice);
+  const every = Math.ceil(labels.length / 10);
+  return (
+    <figure className="chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+        {[0, nice / 2, nice].map((t) => (
+          <g key={t}>
+            <line x1={padL} x2={W} y1={y(t)} y2={y(t)} className="grid" />
+            <text x={padL - 6} y={y(t) + 4} textAnchor="end" className="tick">{short(t)}</text>
+          </g>
+        ))}
+        {labels.map((l, i) => i % every === 0 && <text key={l} x={x(i)} y={H - 8} textAnchor="middle" className="tick">{l}</text>)}
+        {series.map((s) => (
+          <g key={s.name}>
+            <path fill="none" stroke={s.color} strokeWidth={2.5} strokeLinejoin="round"
+              d={s.values.map((v, i) => (v === null ? "" : `${i === 0 || s.values[i - 1] === null ? "M" : "L"}${x(i)} ${y(v)}`)).join(" ")} />
+            {s.values.map((v, i) => v !== null && (
+              <circle key={i} cx={x(i)} cy={y(v)} r={3.5} fill={s.color} stroke="#fff" strokeWidth={1}>
+                <title>{`${s.name}, ${labels[i]}: ${fmt(v)}${unit}`}</title>
+              </circle>
+            ))}
+          </g>
+        ))}
+      </svg>
+      <figcaption className="row small" style={{ gap: 14, flexWrap: "wrap", marginTop: 6 }}>
+        {series.map((s) => <span key={s.name}><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 6, background: s.color, marginRight: 6, verticalAlign: "-1px" }} />{s.name}</span>)}
+      </figcaption>
+    </figure>
+  );
+}

@@ -6,7 +6,7 @@ import { addDays, jam, menitKeJam, tanggalPendek } from "@/lib/time";
 import { monthRange } from "@/components/AttendanceTable";
 import { aggregate, daily, delta, fmtNum, groupBy, type PerfRow } from "@/lib/perf";
 import { dayLabel, resolveRange } from "@/lib/range";
-import { BarChart } from "@/components/Chart";
+import { BarChart, LineChart, SERIES_COLORS } from "@/components/Chart";
 import { PerfTable } from "@/components/PerfTable";
 import { DailyMatrix } from "@/components/DailyMatrix";
 
@@ -20,7 +20,7 @@ function Naik({ now, before }: { now: number | null; before: number | null }) {
   return <em className="small" style={{ display: "block", fontStyle: "normal", color: up ? "#1a7f37" : "#c62828" }}>{up ? "▲" : "▼"} {fmtNum(Math.abs(d), 0)}% dari periode sebelumnya</em>;
 }
 
-export default async function AdminPerforma({ searchParams }: { searchParams: Promise<{ m?: string; from?: string; to?: string; a?: string; t?: string; v?: string }> }) {
+export default async function AdminPerforma({ searchParams }: { searchParams: Promise<{ m?: string; from?: string; to?: string; a?: string; t?: string; v?: string; g?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const r = resolveRange(sp);
@@ -47,7 +47,15 @@ export default async function AdminPerforma({ searchParams }: { searchParams: Pr
   const perAkun = groupBy(rows, (x) => x.account_code).sort((a, b) => (b.viewsPerHour ?? 0) - (a.viewsPerHour ?? 0));
   const top = [...rows].filter((x) => x.total_views !== null).sort((a, b) => (b.total_views ?? 0) - (a.total_views ?? 0)).slice(0, 10);
   const qs = (p: Record<string, string | undefined>) =>
-    "/admin/performa?" + new URLSearchParams(Object.entries({ ...(r.custom ? { from: r.start, to: r.end } : { m: r.month }), a: sp.a, t: sp.t, v: sp.v, ...p }).filter(([, v]) => v) as [string, string][]);
+    "/admin/performa?" + new URLSearchParams(Object.entries({ ...(r.custom ? { from: r.start, to: r.end } : { m: r.month }), a: sp.a, t: sp.t, v: sp.v, g: sp.g, ...p }).filter(([, v]) => v) as [string, string][]);
+  // Grafik per talent: satu garis per talent, metrik dipilih lewat ?g
+  const g = sp.g === "tayangan" || sp.g === "jam" ? sp.g : "perjam";
+  const talentIds = [...new Set(rows.map((x) => x.talent_id).filter((x): x is string => !!x))];
+  const lineSeries = talentIds.map((id, i) => ({
+    name: nick.get(id) ?? "?", color: SERIES_COLORS[i % SERIES_COLORS.length],
+    values: daily(rows.filter((x) => x.talent_id === id), r.start, r.end).map((d) =>
+      !d.menit ? null : g === "tayangan" ? d.views : g === "jam" ? Math.round((d.menit / 60) * 10) / 10 : Math.round((d.views / d.menit) * 60)),
+  }));
   const view = sp.v === "talent" || sp.v === "akun" ? sp.v : "ringkasan";
 
   return (
@@ -114,6 +122,16 @@ export default async function AdminPerforma({ searchParams }: { searchParams: Pr
           <section className="panel">
             <div className="panel-head"><h2>Tayangan per jam live, per hari</h2><span className="small muted">Naik-turunnya kualitas live, tidak terpengaruh lama live</span></div>
             <BarChart title="Tayangan per jam live per hari" data={days.map((d) => ({ label: dayLabel(d.date, r), value: d.menit ? Math.round((d.views / d.menit) * 60) : 0 }))} />
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h2>Perbandingan per talent</h2><span className="small muted">Satu garis per talent; titik kosong = tidak live di hari itu</span></div>
+            <nav className="tabs-inline" aria-label="Metrik grafik per talent">
+              <Link href={qs({ g: "" })} aria-current={g === "perjam" ? "page" : undefined}>Tayangan per jam</Link>
+              <Link href={qs({ g: "tayangan" })} aria-current={g === "tayangan" ? "page" : undefined}>Total tayangan</Link>
+              <Link href={qs({ g: "jam" })} aria-current={g === "jam" ? "page" : undefined}>Jam live</Link>
+            </nav>
+            <LineChart title="Perbandingan per talent" labels={days.map((d) => dayLabel(d.date, r))} series={lineSeries} unit={g === "jam" ? " jam" : ""} />
           </section>
 
           <section className="panel">
