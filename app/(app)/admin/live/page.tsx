@@ -42,6 +42,7 @@ export default async function AdminLive({ searchParams }: { searchParams: Promis
         <div className="row">
           <Link className="btn btn-ghost btn-sm" href={`/admin/live?m=${r.prev}`}>Bulan sebelumnya</Link>
           <Link className="btn btn-ghost btn-sm" href={`/admin/live?m=${r.next}`}>Bulan berikutnya</Link>
+          <Link className="btn btn-ghost btn-sm" href={`/admin/performa?m=${r.month}`}>Lihat diagram tren</Link>
           <Link className="btn btn-sm" href="/admin/live/baru">Isi data live</Link>
         </div>
       </div>

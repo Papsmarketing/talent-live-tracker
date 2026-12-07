@@ -2,14 +2,23 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { jam, menitKeJam, tanggalPendek } from "@/lib/time";
-import { aggregate, daily, fmtNum, groupBy, type PerfRow } from "@/lib/perf";
+import { addDays, jam, menitKeJam, tanggalPendek } from "@/lib/time";
+import { monthRange } from "@/components/AttendanceTable";
+import { aggregate, daily, delta, fmtNum, groupBy, type PerfRow } from "@/lib/perf";
 import { dayLabel, resolveRange } from "@/lib/range";
 import { BarChart } from "@/components/Chart";
 import { PerfTable } from "@/components/PerfTable";
 import { DailyMatrix } from "@/components/DailyMatrix";
 
 const COLS = "id, talent_id, account_code, platform, session_date, started_at, duration_minutes, total_views, unique_viewers, peak_concurrent, avg_watch_seconds, active_viewers, topic";
+
+/** Panah naik/turun dibanding periode sebelumnya. */
+function Naik({ now, before }: { now: number | null; before: number | null }) {
+  const d = delta(now, before);
+  if (d === null) return <em className="small muted" style={{ display: "block", fontStyle: "normal" }}>tanpa pembanding</em>;
+  const up = d >= 0;
+  return <em className="small" style={{ display: "block", fontStyle: "normal", color: up ? "#1a7f37" : "#c62828" }}>{up ? "▲" : "▼"} {fmtNum(Math.abs(d), 0)}% dari periode sebelumnya</em>;
+}
 
 export default async function AdminPerforma({ searchParams }: { searchParams: Promise<{ m?: string; from?: string; to?: string; a?: string; t?: string; v?: string }> }) {
   await requireAdmin();
@@ -19,13 +28,20 @@ export default async function AdminPerforma({ searchParams }: { searchParams: Pr
   let q = supabase.from("live_sessions").select(COLS).gte("session_date", r.start).lte("session_date", r.end);
   if (sp.a) q = q.eq("account_code", sp.a);
   if (sp.t) q = q.eq("talent_id", sp.t);
-  const [{ data }, { data: talents }, { data: accounts }] = await Promise.all([
-    q, supabase.from("talents").select("id, nickname").order("nickname"), supabase.from("live_accounts").select("code, name").order("name"),
+  // Periode pembanding: bulan sebelumnya (mode bulan) atau rentang sama panjang tepat sebelum rentang ini (mode bebas)
+  const nDays = Math.round((Date.parse(`${r.end}T00:00:00Z`) - Date.parse(`${r.start}T00:00:00Z`)) / 86400000) + 1;
+  const pr = r.custom ? { start: addDays(r.start, -nDays), end: addDays(r.start, -1) } : monthRange(r.prev);
+  let pq = supabase.from("live_sessions").select(COLS).gte("session_date", pr.start).lte("session_date", pr.end);
+  if (sp.a) pq = pq.eq("account_code", sp.a);
+  if (sp.t) pq = pq.eq("talent_id", sp.t);
+  const [{ data }, { data: prevData }, { data: talents }, { data: accounts }] = await Promise.all([
+    q, pq, supabase.from("talents").select("id, nickname").order("nickname"), supabase.from("live_accounts").select("code, name").order("name"),
   ]);
   const rows = (data ?? []) as PerfRow[];
   const nick = new Map((talents ?? []).map((t) => [t.id, t.nickname]));
   const acc = new Map((accounts ?? []).map((a) => [a.code, a.name]));
   const total = aggregate("all", rows);
+  const before = aggregate("prev", (prevData ?? []) as PerfRow[]);
   const days = daily(rows, r.start, r.end);
   const perTalent = groupBy(rows, (x) => x.talent_id).sort((a, b) => (b.viewsPerHour ?? 0) - (a.viewsPerHour ?? 0));
   const perAkun = groupBy(rows, (x) => x.account_code).sort((a, b) => (b.viewsPerHour ?? 0) - (a.viewsPerHour ?? 0));
@@ -81,18 +97,23 @@ export default async function AdminPerforma({ searchParams }: { searchParams: Pr
         <>
           <section className="panel">
             <div className="stats">
-              <div className="stat"><strong>{total.sesi}</strong><span>Sesi live</span></div>
-              <div className="stat"><strong>{menitKeJam(total.menit)}</strong><span>Total durasi</span></div>
-              <div className="stat"><strong>{fmtNum(total.views)}</strong><span>Total tayangan TikTok</span></div>
-              <div className="stat"><strong>{fmtNum(total.viewsPerHour)}</strong><span>Tayangan per jam live</span></div>
-              <div className="stat"><strong>{fmtNum(total.maxPeak)}</strong><span>Puncak penonton tertinggi</span></div>
+              <div className="stat"><strong>{total.sesi}</strong><span>Sesi live</span><Naik now={total.sesi} before={before.sesi || null} /></div>
+              <div className="stat"><strong>{menitKeJam(total.menit)}</strong><span>Total durasi</span><Naik now={total.menit} before={before.menit || null} /></div>
+              <div className="stat"><strong>{fmtNum(total.views)}</strong><span>Total tayangan TikTok</span><Naik now={total.views} before={before.views || null} /></div>
+              <div className="stat"><strong>{fmtNum(total.viewsPerHour)}</strong><span>Tayangan per jam live</span><Naik now={total.viewsPerHour} before={before.viewsPerHour} /></div>
+              <div className="stat"><strong>{fmtNum(total.maxPeak)}</strong><span>Puncak penonton tertinggi</span><Naik now={total.maxPeak} before={before.maxPeak} /></div>
             </div>
-            <p className="metric-note">Tayangan per jam = total tayangan dibagi total jam live. Ini pembanding paling adil antar talent karena durasi live tiap orang berbeda.</p>
+            <p className="metric-note">Panah membandingkan dengan {r.custom ? "rentang sama panjang tepat sebelumnya" : "bulan sebelumnya"} ({pr.start} sampai {pr.end}). Tayangan per jam = total tayangan dibagi total jam live. Ini pembanding paling adil antar talent karena durasi live tiap orang berbeda.</p>
           </section>
 
           <section className="panel">
             <div className="panel-head"><h2>Tayangan per hari</h2><span className="small muted">Batang gelap = hari tertinggi</span></div>
             <BarChart title="Tayangan TikTok per hari" data={days.map((d) => ({ label: dayLabel(d.date, r), value: d.views }))} />
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h2>Tayangan per jam live, per hari</h2><span className="small muted">Naik-turunnya kualitas live, tidak terpengaruh lama live</span></div>
+            <BarChart title="Tayangan per jam live per hari" data={days.map((d) => ({ label: dayLabel(d.date, r), value: d.menit ? Math.round((d.views / d.menit) * 60) : 0 }))} />
           </section>
 
           <section className="panel">
