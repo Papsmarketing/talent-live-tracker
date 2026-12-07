@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { jam, menitKeJam, tanggalPendek } from "@/lib/time";
 import { Avatar } from "@/components/Avatar";
 
@@ -28,6 +29,7 @@ export function SessionTable({ rows, accName, nick }: { rows: SessionRow[]; accN
             </div>
             <div className="r">
               <span className="badge">{r.duration_minutes ? menitKeJam(r.duration_minutes) : "–"}</span>
+              <Link className="btn btn-ghost btn-sm" href={`/admin/live/baru?edit=${r.id}`}>Edit</Link>
             </div>
           </div>
         );

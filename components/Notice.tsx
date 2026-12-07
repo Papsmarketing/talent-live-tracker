@@ -4,6 +4,7 @@ const OK: Record<string, string> = {
   selesai: "Absen selesai tercatat.",
   "live-lanjut": "Data live tersimpan. Silakan isi sesi berikutnya, akun dan tanggal sudah terisi.",
   live: "Data live tersimpan.",
+  "live-diubah": "Data live berhasil diubah.",
   izin: "Pengajuan izin terkirim. Admin akan meninjau.",
   batal: "Pengajuan izin dibatalkan.",
   slot: "Slot jadwal tersimpan.",

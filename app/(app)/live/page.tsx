@@ -1,4 +1,5 @@
 // Lokasi di GitHub: app/(app)/live/baru/page.tsx
+import Link from "next/link";
 import { getMe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, hariIni, isYmd, jam, menitKeJam, tanggalPendek } from "@/lib/time";
@@ -7,14 +8,17 @@ import { Notice } from "@/components/Notice";
 import { LiveForm } from "@/components/LiveForm";
 
 export default async function LiveBaru({ searchParams }: {
-  searchParams: Promise<{ e?: string; ok?: string; akun?: string; pf?: string; tgl?: string; t?: string; jam?: string }>;
+  searchParams: Promise<{ e?: string; ok?: string; akun?: string; pf?: string; tgl?: string; t?: string; jam?: string; edit?: string }>;
 }) {
   const me = await getMe();
   const sp = await searchParams;
   const isAdmin = me.role === "admin";
-  const date = isYmd(sp.tgl) ? sp.tgl! : hariIni();
-  const who = isAdmin ? sp.t : me.talentId ?? undefined;
   const supabase = await createClient();
+  // Mode ubah: ?edit=<id sesi>. Talent hanya boleh membuka sesinya sendiri.
+  const { data: found } = sp.edit ? await supabase.from("live_sessions").select("*").eq("id", sp.edit).maybeSingle() : { data: null };
+  const editRow = found && (isAdmin || found.talent_id === me.talentId) ? found : null;
+  const date = editRow?.session_date ?? (isYmd(sp.tgl) ? sp.tgl! : hariIni());
+  const who = editRow?.talent_id ?? (isAdmin ? sp.t : me.talentId ?? undefined);
   const [{ data: accounts }, { data: talents }, { data: existing }, { data: gSlots }, { data: gSess }, { data: gChk }] = await Promise.all([
     supabase.from("live_accounts").select("code, name").eq("is_active", true).order("name"),
     isAdmin ? supabase.from("talents").select("id, nickname").eq("is_active", true).order("nickname") : Promise.resolve({ data: null }),
@@ -35,7 +39,7 @@ export default async function LiveBaru({ searchParams }: {
           .gte("checked_in_at", `${addDays(date, -7)}T00:00:00+07:00`)
       : Promise.resolve({ data: [] as never[] }),
   ]);
-  const guard: GuardData | undefined = who ? {
+  const guard: GuardData | undefined = who && !editRow ? {
     slots: ((gSlots ?? []) as { account_code: string; slot_date: string; start_at: string; end_at: string }[])
       .map((x) => ({ account: x.account_code, date: x.slot_date, start: x.start_at, end: x.end_at })),
     existing: ((gSess ?? []) as { account_code: string; platform: string; session_date: string; started_at: string | null; duration_minutes: number | null }[])
@@ -54,8 +58,8 @@ export default async function LiveBaru({ searchParams }: {
     <>
       <div className="page-head">
         <div>
-          <h1>Isi data live</h1>
-          <p>Isi setiap kali selesai live. Satu sesi boleh punya beberapa data live, isi satu per satu.</p>
+          <h1>{editRow ? "Ubah data live" : "Isi data live"}</h1>
+          <p>{editRow ? "Perbaiki data yang sudah tersimpan. Gaji ikut dihitung ulang dari data baru." : "Isi setiap kali selesai live. Satu sesi boleh punya beberapa data live, isi satu per satu."}</p>
         </div>
       </div>
       <Notice ok={sp.ok} e={sp.e} />
@@ -75,7 +79,7 @@ export default async function LiveBaru({ searchParams }: {
                     <div className="t">{accName.get(x.account_code) ?? x.account_code}{x.platform === "instagram" ? " (IG)" : ""}</div>
                     <div className="s">mulai {jam(x.started_at)}, {x.duration_minutes ? menitKeJam(x.duration_minutes) : "durasi ?"}{x.total_views !== null ? `, ${new Intl.NumberFormat("id-ID").format(x.total_views)} tayangan` : ""}</div>
                   </div>
-                  <span className="badge badge-hadir">Tersimpan</span>
+                  <Link className="btn btn-ghost btn-sm" href={`?edit=${x.id}`}>Edit</Link>
                 </div>
               ))}
             </div>
@@ -88,8 +92,12 @@ export default async function LiveBaru({ searchParams }: {
           from={isAdmin ? "/admin/live" : "/live"}
           accounts={(accounts ?? []).map((a) => ({ value: a.code, label: a.name }))}
           talents={talents ? talents.map((t) => ({ value: t.id, label: t.nickname })) : undefined}
-          defaults={{ account: sp.akun, platform: sp.pf, date, talent: sp.t, time: /^\d{2}:\d{2}$/.test(sp.jam ?? "") ? sp.jam : undefined }}
+          defaults={editRow
+            ? { account: editRow.account_code, platform: editRow.platform, date, talent: editRow.talent_id ?? undefined, time: jam(editRow.started_at) }
+            : { account: sp.akun, platform: sp.pf, date, talent: sp.t, time: /^\d{2}:\d{2}$/.test(sp.jam ?? "") ? sp.jam : undefined }}
           guard={guard}
+          editId={editRow?.id}
+          values={editRow ?? undefined}
         />
       </section>
     </>

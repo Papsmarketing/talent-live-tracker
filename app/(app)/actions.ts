@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/auth";
-import { isYmd, keISO } from "@/lib/time";
+import { addDays, hariIni, isYmd, keISO } from "@/lib/time";
 
 function back(path: string, params: Record<string, string>): never {
   const q = new URLSearchParams(params).toString();
@@ -88,12 +88,24 @@ export async function simpanLive(formData: FormData) {
 
   const supabase = await createClient();
 
+  // Edit: talent hanya boleh mengubah sesinya sendiri dan paling lama 7 hari ke belakang; admin kapan saja
+  const editId = text(formData.get("id"));
+  if (editId) {
+    const { data: old } = await supabase.from("live_sessions").select("talent_id, session_date").eq("id", editId).maybeSingle();
+    const minDate = addDays(hariIni(), -7);
+    if (!old || (!isAdmin && (old.talent_id !== me.talentId || old.session_date < minDate || date < minDate))) {
+      back(from, { e: "Data live ini tidak bisa diubah. Batas edit talent 7 hari; hubungi admin untuk yang lebih lama." });
+    }
+  }
+
   // Poka-yoke: tolak bila bentrok (>5 menit) dengan data live yang sudah tersimpan di akun & tanggal yang sama
   const startAt = new Date(keISO(date, time));
   const endAt = new Date(startAt.getTime() + (duration ?? 0) * 60000);
-  const { data: same } = await supabase.from("live_sessions").select("started_at, duration_minutes")
+  let sameQ = supabase.from("live_sessions").select("started_at, duration_minutes")
     .eq("talent_id", talentId!).eq("account_code", account!).eq("platform", platform).eq("session_date", date)
     .not("started_at", "is", null);
+  if (editId) sameQ = sameQ.neq("id", editId);
+  const { data: same } = await sameQ;
   const clash = (same ?? []).find((x) => {
     const a = new Date(x.started_at as string).getTime();
     const b = a + (x.duration_minutes ?? 0) * 60000;
@@ -108,11 +120,10 @@ export async function simpanLive(formData: FormData) {
     });
   }
 
-  const { error } = await supabase.from("live_sessions").insert({
+  const row = {
     account_code: account,
     platform,
     talent_id: talentId,
-    talent_source: isAdmin ? "admin" : "input",
     session_date: date,
     started_at: keISO(date, time),
     duration_minutes: duration,
@@ -127,9 +138,22 @@ export async function simpanLive(formData: FormData) {
     ig_engaged: int(formData.get("ig_engaged")),
     topic: text(formData.get("topic")),
     notes: text(formData.get("notes")),
-    evaluation: isAdmin ? text(formData.get("evaluation")) : null,
     review_status: reasons.length ? "needs_review" : "ok",
     review_reasons: reasons,
+  };
+  if (editId) {
+    // schedule_slot_id dikosongkan supaya trigger mencocokkan ulang ke slot (gaji dan pelanggaran ikut berubah)
+    const { data: done, error } = await supabase.from("live_sessions")
+      .update({ ...row, schedule_slot_id: null, ...(isAdmin ? { evaluation: text(formData.get("evaluation")) } : {}) })
+      .eq("id", editId).select("id");
+    if (error || !done?.length) back(from, { e: `Gagal mengubah data live: ${error?.message ?? "tidak ada izin mengubah data ini"}` });
+    revalidatePath(from);
+    back(from, { ok: "live-diubah" });
+  }
+  const { error } = await supabase.from("live_sessions").insert({
+    ...row,
+    talent_source: isAdmin ? "admin" : "input",
+    evaluation: isAdmin ? text(formData.get("evaluation")) : null,
     source: "app",
     created_by: me.userId,
   });

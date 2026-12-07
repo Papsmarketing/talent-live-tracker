@@ -7,11 +7,14 @@ type Opt = { value: string; label: string };
 
 export type LiveDefaults = { account?: string; platform?: string; date?: string; talent?: string; time?: string };
 
-export function LiveForm({ accounts, talents, from, defaults = {}, guard }: { accounts: Opt[]; talents?: Opt[]; from: string; defaults?: LiveDefaults; guard?: GuardData }) {
+/** editId + values: form dipakai untuk mengubah sesi yang sudah tersimpan. */
+export function LiveForm({ accounts, talents, from, defaults = {}, guard, editId, values = {} }: { accounts: Opt[]; talents?: Opt[]; from: string; defaults?: LiveDefaults; guard?: GuardData; editId?: string; values?: Record<string, string | number | null | undefined> }) {
+  const v = (k: string) => values[k] ?? undefined;
   return (
     <form action={simpanLive} className="form">
       <LiveGuard data={guard} />
       <input type="hidden" name="from" value={from} />
+      {editId && <input type="hidden" name="id" value={editId} />}
       <fieldset>
         <legend>Sesi live</legend>
         <div className="form-grid">
@@ -48,7 +51,7 @@ export function LiveForm({ accounts, talents, from, defaults = {}, guard }: { ac
           </div>
           <div className="field">
             <label htmlFor="duration_minutes">Durasi (menit)</label>
-            <input id="duration_minutes" name="duration_minutes" type="number" min={1} max={600} inputMode="numeric" required />
+            <input id="duration_minutes" name="duration_minutes" type="number" min={1} max={600} inputMode="numeric" required defaultValue={v("duration_minutes")} />
             <span className="hint">Dipakai untuk menghitung gaji.</span>
           </div>
         </div>
@@ -68,7 +71,7 @@ export function LiveForm({ accounts, talents, from, defaults = {}, guard }: { ac
           ].map(([n, l]) => (
             <div className="field" key={n}>
               <label htmlFor={n}>{l}</label>
-              <input id={n} name={n} type="number" min={0} inputMode="numeric" />
+              <input id={n} name={n} type="number" min={0} inputMode="numeric" defaultValue={v(n)} />
             </div>
           ))}
         </div>
@@ -86,7 +89,7 @@ export function LiveForm({ accounts, talents, from, defaults = {}, guard }: { ac
           ].map(([n, l]) => (
             <div className="field" key={n}>
               <label htmlFor={n}>{l}</label>
-              <input id={n} name={n} type="number" min={0} inputMode="numeric" />
+              <input id={n} name={n} type="number" min={0} inputMode="numeric" defaultValue={v(n)} />
             </div>
           ))}
         </div>
@@ -95,21 +98,21 @@ export function LiveForm({ accounts, talents, from, defaults = {}, guard }: { ac
       </details>
       <div className="field">
         <label htmlFor="topic">Materi</label>
-        <input id="topic" name="topic" placeholder="Contoh: Bahas latihan soal TWK" />
+        <input id="topic" name="topic" placeholder="Contoh: Bahas latihan soal TWK" defaultValue={v("topic")} />
       </div>
       <div className="field">
         <label htmlFor="notes">Catatan</label>
-        <textarea id="notes" name="notes" placeholder="Kendala teknis, pertanyaan penonton yang sering muncul, dll." />
+        <textarea id="notes" name="notes" placeholder="Kendala teknis, pertanyaan penonton yang sering muncul, dll." defaultValue={v("notes")} />
       </div>
       {talents && (
         <div className="field">
           <label htmlFor="evaluation">Evaluasi (admin)</label>
-          <textarea id="evaluation" name="evaluation" />
+          <textarea id="evaluation" name="evaluation" defaultValue={v("evaluation")} />
         </div>
       )}
       <div className="row">
-        <button className="btn" type="submit">Simpan data live</button>
-        <button className="btn btn-ghost" type="submit" name="lanjut" value="1">Simpan &amp; isi sesi berikutnya</button>
+        <button className="btn" type="submit">{editId ? "Simpan perubahan" : "Simpan data live"}</button>
+        {!editId && <button className="btn btn-ghost" type="submit" name="lanjut" value="1">Simpan &amp; isi sesi berikutnya</button>}
       </div>
       <p className="small muted">Satu sesi bisa punya beberapa data live (misalnya live terputus lalu lanjut, atau live 2 kali). Isi satu per satu.</p>
     </form>
