@@ -104,35 +104,46 @@ export default async function AdminPromo({ searchParams }: { searchParams: Promi
         </>
       )}
 
-      {owners.map((id) => {
-        const a = agg.get(id);
-        const mine = (codes ?? []).filter((c) => c.talent_id === id);
-        return (
-          <section className="panel" key={id}>
-            <div className="panel-head">
-              <h2>{nick.get(id) ?? "?"}</h2>
-              <span className="small muted">{rupiah(a?.revenue ?? 0)}, {fmtNum(a?.trx ?? 0)} transaksi, {fmtNum(a?.buyers ?? 0)} pembeli</span>
-            </div>
-            <div className="table-wrap"><table>
-              <thead><tr><th>Kode</th><th>Aplikasi</th><th>Berlaku</th><th className="num">Transaksi</th><th className="num">Revenue</th><th /></tr></thead>
-              <tbody>{mine.map((c) => {
-                const k = byCode.get(c.code);
-                return (
-                  <tr key={c.code} style={c.is_active ? undefined : { opacity: 0.55 }}>
-                    <td><strong>{c.code}</strong></td>
-                    <td className="small">{acc.get(c.account_code)}</td>
-                    <td className="small nw">{c.valid_from || c.valid_to ? `${c.valid_from ?? "awal"} s.d. ${c.valid_to ?? "sekarang"}` : "Selalu"}</td>
-                    <td className="num">{fmtNum(k?.trx ?? 0)}</td>
-                    <td className="num">{rupiah(k?.revenue ?? 0)}</td>
-                    <td className="num"><form action={aturKode}><input type="hidden" name="code" value={c.code} /><input type="hidden" name="active" value={c.is_active ? "0" : "1"} />
-                      <button className="btn btn-ghost btn-sm" type="submit">{c.is_active ? "Nonaktifkan" : "Aktifkan"}</button></form></td>
-                  </tr>
-                );
-              })}</tbody>
-            </table></div>
-          </section>
-        );
-      })}
+      <section className="panel flush">
+        <div className="band sky"><h2>Per talent</h2><span className="small">klik nama untuk melihat kodenya</span></div>
+        {owners.length === 0 ? <p className="muted" style={{ padding: 20 }}>Belum ada kode promo.</p> : owners.map((id) => {
+          const a = agg.get(id);
+          const mine = (codes ?? []).filter((c) => c.talent_id === id);
+          return (
+            <details key={id} style={{ borderTop: "1.5px dashed var(--line)" }}>
+              <summary className="row" style={{ padding: "14px 20px", cursor: "pointer", gap: 16 }}>
+                <strong style={{ fontFamily: "var(--disp)", fontSize: "1.1rem", minWidth: 90 }}>{nick.get(id) ?? "?"}</strong>
+                <span className="small muted">{mine.length} kode</span>
+                <span className="spacer" />
+                <span className="small muted">{fmtNum(a?.trx ?? 0)} transaksi</span>
+                <strong className="nw">{rupiah(a?.revenue ?? 0)}</strong>
+              </summary>
+              <div className="table-wrap" style={{ padding: "0 20px 14px" }}><table>
+                <thead><tr><th>Kode</th><th>Aplikasi</th><th>Berlaku</th><th className="num">Transaksi</th><th className="num">Revenue</th><th>Status</th></tr></thead>
+                <tbody>{mine.map((c) => {
+                  const k = byCode.get(c.code);
+                  return (
+                    <tr key={c.code}>
+                      <td><strong>{c.code}</strong></td>
+                      <td className="small">{acc.get(c.account_code)}</td>
+                      <td className="small nw">{c.valid_from || c.valid_to ? `${c.valid_from ?? "awal"} s.d. ${c.valid_to ?? "sekarang"}` : "Selalu"}</td>
+                      <td className="num">{fmtNum(k?.trx ?? 0)}</td>
+                      <td className="num">{rupiah(k?.revenue ?? 0)}</td>
+                      <td>
+                        <form action={aturKode}>
+                          <input type="hidden" name="code" value={c.code} /><input type="hidden" name="active" value={c.is_active ? "0" : "1"} />
+                          <button className={`badge ${c.is_active ? "badge-approved" : "badge-rejected"}`} type="submit" style={{ cursor: "pointer" }}
+                            title={c.is_active ? "Klik untuk menonaktifkan" : "Klik untuk mengaktifkan"}>{c.is_active ? "Aktif" : "Nonaktif"}</button>
+                        </form>
+                      </td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table></div>
+            </details>
+          );
+        })}
+      </section>
 
       <details className="panel" style={{ marginTop: 16 }}>
         <summary><strong style={{ fontFamily: "var(--disp)", fontSize: "1.1rem" }}>Tambah atau ubah kode</strong></summary>
