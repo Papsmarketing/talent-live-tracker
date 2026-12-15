@@ -34,7 +34,7 @@ export default async function AdminIzin({ searchParams }: { searchParams: Promis
             {l.attachment_url && <p className="small"><a href={l.attachment_url} target="_blank" rel="noreferrer">Lihat bukti</a></p>}
             <form action={putuskanIzin} className="form" style={{ marginTop: 12 }}>
               <input type="hidden" name="id" value={l.id} />
-              <div className="field"><label htmlFor={`n-${l.id}`}>Catatan untuk talent (opsional)</label><input id={`n-${l.id}`} name="review_note" /></div>
+              <div className="field"><label htmlFor={`n-${l.id}`}>Catatan untuk talent (wajib kalau menolak)</label><input id={`n-${l.id}`} name="review_note" /></div>
               <div className="row">
                 <button className="btn btn-ok" type="submit" name="decision" value="approved">Setujui</button>
                 <button className="btn btn-bad" type="submit" name="decision" value="rejected">Tolak</button>

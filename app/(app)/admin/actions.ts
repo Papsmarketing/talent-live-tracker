@@ -67,10 +67,13 @@ export async function putuskanIzin(formData: FormData) {
   const me = await requireAdmin();
   const id = s(formData.get("id"));
   const decision = formData.get("decision") === "approved" ? "approved" : "rejected";
+  const note = s(formData.get("review_note"));
+  // Menolak wajib beri alasan, supaya tidak tertolak karena salah tekan.
+  if (decision === "rejected" && !note) back("/admin/izin", { e: "Tulis alasan penolakan dulu, lalu tekan Tolak lagi." });
   const supabase = await createClient();
   const { error } = await supabase.from("leave_requests").update({
     status: decision, reviewed_by: me.userId, reviewed_at: new Date().toISOString(),
-    review_note: s(formData.get("review_note")) || null,
+    review_note: note || null,
   }).eq("id", id).eq("status", "pending");
   if (error) back("/admin/izin", { e: error.message });
   revalidatePath("/admin/izin");
