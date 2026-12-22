@@ -55,6 +55,18 @@ export async function tambahPaket(formData: FormData) {
   back({ ok: "paket-tambah" });
 }
 
+/** Hapus permanen. Hanya paket nonaktif, dan riwayat pemakaiannya ikut terhapus. */
+export async function hapusPaket(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("question_packages")
+    .delete().eq("id", s(formData.get("id"))).eq("is_active", false).select("id");
+  if (error) back({ e: error.message });
+  if (!data?.length) back({ e: "Paket tidak ditemukan atau masih aktif. Nonaktifkan dulu." });
+  revalidatePath(PATH);
+  back({ ok: "paket-hapus" });
+}
+
 export async function aturPaket(formData: FormData) {
   await requireAdmin();
   const supabase = await createClient();

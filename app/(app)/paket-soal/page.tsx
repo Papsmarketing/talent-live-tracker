@@ -3,7 +3,7 @@ import { getMe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, hariIni, isYmd, tanggalPanjang } from "@/lib/time";
 import { Notice } from "@/components/Notice";
-import { pilihPaket, batalkanPilihan, tambahPaket, aturPaket } from "./actions";
+import { pilihPaket, batalkanPilihan, tambahPaket, aturPaket, hapusPaket } from "./actions";
 
 export default async function PaketSoalPage({ searchParams }: { searchParams: Promise<{ t?: string; ok?: string; e?: string }> }) {
   const me = await getMe();
@@ -104,6 +104,12 @@ export default async function PaketSoalPage({ searchParams }: { searchParams: Pr
                     <input type="hidden" name="aktif" value={p.is_active ? "0" : "1"} />
                     <button className="btn btn-ghost btn-sm" type="submit">{p.is_active ? "Nonaktifkan" : "Aktifkan"}</button>
                   </form>
+                  {!p.is_active && (
+                    <form action={hapusPaket} style={{ marginTop: 6 }}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <button className="btn btn-bad btn-sm" type="submit">Hapus permanen</button>
+                    </form>
+                  )}
                 </td>
               </tr>
             ))}</tbody>

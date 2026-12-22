@@ -29,6 +29,7 @@ const OK: Record<string, string> = {
   "paket-batal": "Pilihan paket dibatalkan.",
   "paket-tambah": "Paket ditambahkan.",
   "paket-atur": "Status paket diubah.",
+  "paket-hapus": "Paket dihapus.",
   kode: "Kode promo tersimpan.",
   ruangan: "Ruangan tersimpan.",
   "fitur-on": "Fitur kode promo diaktifkan.",
