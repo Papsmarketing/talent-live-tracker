@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tanggalPendek } from "@/lib/time";
 import { JENIS_IZIN, STATUS_IZIN } from "@/lib/labels";
 import { Notice } from "@/components/Notice";
-import { putuskanIzin } from "../actions";
+import { setujuiIzin, tolakIzin } from "../actions";
 
 export default async function AdminIzin({ searchParams }: { searchParams: Promise<{ ok?: string; e?: string }> }) {
   await requireAdmin();
@@ -32,12 +32,12 @@ export default async function AdminIzin({ searchParams }: { searchParams: Promis
             </div>
             <p>{l.reason}</p>
             {l.attachment_url && <p className="small"><a href={l.attachment_url} target="_blank" rel="noreferrer">Lihat bukti</a></p>}
-            <form action={putuskanIzin} className="form" style={{ marginTop: 12 }}>
+            <form className="form" style={{ marginTop: 12 }}>
               <input type="hidden" name="id" value={l.id} />
               <div className="field"><label htmlFor={`n-${l.id}`}>Catatan untuk talent (wajib kalau menolak)</label><input id={`n-${l.id}`} name="review_note" /></div>
               <div className="row">
-                <button className="btn btn-ok" type="submit" name="decision" value="approved">Setujui</button>
-                <button className="btn btn-bad" type="submit" name="decision" value="rejected">Tolak</button>
+                <button className="btn btn-ok" type="submit" formAction={setujuiIzin}>Setujui</button>
+                <button className="btn btn-bad" type="submit" formAction={tolakIzin}>Tolak</button>
               </div>
             </form>
           </section>

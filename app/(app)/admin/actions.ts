@@ -63,19 +63,24 @@ export async function batalkanSlot(formData: FormData) {
 }
 
 // ---------------------------------------------------------------- izin
-export async function putuskanIzin(formData: FormData) {
+// Keputusan ditentukan oleh tombol (formAction), bukan nilai tombol di form: sebelumnya
+// nilai yang hilang dianggap "ditolak", sehingga menekan Setujui bisa tercatat Ditolak.
+export async function setujuiIzin(formData: FormData) { return putuskanIzin(formData, "approved"); }
+export async function tolakIzin(formData: FormData) { return putuskanIzin(formData, "rejected"); }
+
+async function putuskanIzin(formData: FormData, decision: "approved" | "rejected") {
   const me = await requireAdmin();
   const id = s(formData.get("id"));
-  const decision = formData.get("decision") === "approved" ? "approved" : "rejected";
   const note = s(formData.get("review_note"));
   // Menolak wajib beri alasan, supaya tidak tertolak karena salah tekan.
   if (decision === "rejected" && !note) back("/admin/izin", { e: "Tulis alasan penolakan dulu, lalu tekan Tolak lagi." });
   const supabase = await createClient();
-  const { error } = await supabase.from("leave_requests").update({
+  const { data, error } = await supabase.from("leave_requests").update({
     status: decision, reviewed_by: me.userId, reviewed_at: new Date().toISOString(),
     review_note: note || null,
-  }).eq("id", id).eq("status", "pending");
+  }).eq("id", id).eq("status", "pending").select("id");
   if (error) back("/admin/izin", { e: error.message });
+  if (!data?.length) back("/admin/izin", { e: "Pengajuan ini sudah diputuskan atau tidak ditemukan." });
   revalidatePath("/admin/izin");
   back("/admin/izin", { ok: decision === "approved" ? "setuju" : "tolak" });
 }
