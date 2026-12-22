@@ -16,6 +16,7 @@ const TALENT_NAV: NavItem[] = [
   { href: "/gaji", label: "Estimasi gaji" },
   { href: "/absensi", label: "Absensi" },
   { href: "/izin", label: "Izin" },
+  { href: "/paket-soal", label: "Paket soal" },
 ];
 const TALENT_TABS: NavItem[] = [
   { href: "/", label: "Hari ini" },
@@ -28,6 +29,7 @@ const ADMIN_HARIAN: NavItem[] = [
   { href: "/admin", label: "Ringkasan" },
   { href: "/admin/jadwal", label: "Kelola jadwal" },
   { href: "/admin/izin", label: "Persetujuan izin" },
+  { href: "/paket-soal", label: "Paket soal" },
   { href: "/admin/absensi", label: "Absensi tim" },
   { href: "/admin/cek-ulang", label: "Cek tayangan ulang" },
 ];

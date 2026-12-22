@@ -24,6 +24,7 @@ export default async function Lainnya() {
         { href: "/admin/ruangan", title: "Ruangan live", desc: "Ruangan per aplikasi" },
         { href: "/admin/perlu-dicek", title: "Perlu dicek", desc: "Data meragukan" },
         { href: "/jadwal", title: "Kalender tim", desc: "Jadwal mingguan" },
+        { href: "/paket-soal", title: "Paket soal", desc: "Daftar & pemakaian" },
         { href: "/akun", title: "Ganti sandi", desc: "Keamanan akun" },
       ]
     : [
@@ -31,6 +32,7 @@ export default async function Lainnya() {
         { href: "/gaji", title: "Estimasi gaji", desc: "Periode 25–24" },
         { href: "/absensi", title: "Absensi", desc: "Rekap kehadiran" },
         { href: "/izin", title: "Izin", desc: "Ajukan & cek status" },
+        { href: "/paket-soal", title: "Paket soal", desc: "Pilih paket live" },
         { href: "/akun", title: "Ganti sandi", desc: "Keamanan akun" },
       ];
   return (
