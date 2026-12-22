@@ -13,7 +13,7 @@ export default async function PaketSoalPage({ searchParams }: { searchParams: Pr
   const isAdmin = me.role === "admin";
   const supabase = await createClient();
 
-  const [{ data: packages }, { data: picks }, { data: talents }] = await Promise.all([
+  const [{ data: rawPackages }, { data: picks }, { data: talents }] = await Promise.all([
     supabase.from("question_packages").select("id, name, is_active").order("name"),
     supabase.from("package_picks").select("id, package_id, talent_id").eq("pick_date", tanggal),
     supabase.from("v_talent_directory").select("id, nickname"),
@@ -21,7 +21,9 @@ export default async function PaketSoalPage({ searchParams }: { searchParams: Pr
   const nick = new Map((talents ?? []).map((t) => [t.id, t.nickname]));
   const takenBy = new Map((picks ?? []).map((p) => [p.package_id, p]));
   const mine = (picks ?? []).find((p) => p.talent_id === me.talentId);
-  const pkgName = new Map((packages ?? []).map((p) => [p.id, p.name]));
+  // urut angka: Paket 2 sebelum Paket 10
+  const packages = (rawPackages ?? []).sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true }));
+  const pkgName =new Map((packages ?? []).map((p) => [p.id, p.name]));
   const free = (packages ?? []).filter((p) => p.is_active && !takenBy.has(p.id));
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
 
