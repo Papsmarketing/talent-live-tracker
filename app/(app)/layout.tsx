@@ -39,6 +39,7 @@ const ADMIN_ANALISIS: NavItem[] = [
   { href: "/admin/live", label: "Data live tim" },
   { href: "/admin/performa", label: "Performa live" },
   { href: "/admin/promo", label: "Kode promo" },
+  { href: "/admin/marketplace", label: "Marketplace" },
 ];
 const ADMIN_ATUR: NavItem[] = [
   { href: "/admin/talent", label: "Talent & akun" },

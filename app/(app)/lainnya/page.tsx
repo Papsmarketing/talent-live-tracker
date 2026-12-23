@@ -19,6 +19,7 @@ export default async function Lainnya() {
         { href: "/admin/live", title: "Data live tim", desc: "Sesi & jam live" },
         { href: "/admin/performa", title: "Performa", desc: "Tayangan & peringkat" },
         ...(promoOn ? [{ href: "/admin/promo", title: "Kode promo", desc: "Sales per talent" }] : []),
+        { href: "/admin/marketplace", title: "Marketplace", desc: "Penjualan Shopee & TikTok" },
         { href: "/admin/talent", title: "Talent & akun", desc: "Login & data talent" },
         { href: "/admin/admin", title: "Kelola admin", desc: "Tambah & reset sandi" },
         { href: "/admin/ruangan", title: "Ruangan live", desc: "Ruangan per aplikasi" },

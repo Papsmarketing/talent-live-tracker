@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { addDays, isYmd, keISO } from "@/lib/time";
 import { toLoginEmail, validUsername } from "@/lib/username";
 import { sinkronPromo } from "@/lib/promo-sync";
+import { syncMarketplace } from "@/lib/marketplace";
 
 function back(path: string, params: Record<string, string>): never {
   redirect(`${path}?${new URLSearchParams(params)}`);
@@ -531,4 +532,15 @@ export async function mulaiLihatSebagai(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) back("/admin/talent", { e: "Pilih talent dulu." });
   (await cookies()).set(VIEW_AS_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 4 });
   redirect("/");
+}
+
+// ---------------------------------------------------------------- marketplace
+export async function sinkronMarketplace() {
+  await requireAdmin();
+  let gagal = "";
+  try {
+    gagal = (await syncMarketplace(15)).filter((r) => r.error).map((r) => `${r.platform}: ${r.error}`).join("; ");
+  } catch (e) { gagal = (e as Error).message; }
+  revalidatePath("/admin/marketplace");
+  back("/admin/marketplace", gagal ? { e: gagal } : { ok: "sinkron" });
 }

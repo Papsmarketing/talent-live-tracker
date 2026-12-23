@@ -32,6 +32,8 @@ const OK: Record<string, string> = {
   "paket-hapus": "Paket dihapus.",
   kode: "Kode promo tersimpan.",
   ruangan: "Ruangan tersimpan.",
+  toko: "Toko terhubung.",
+  sinkron: "Sinkronisasi marketplace selesai.",
   "fitur-on": "Fitur kode promo diaktifkan.",
   "minta-sync": "Permintaan sinkronisasi tercatat. Sekarang ketik di chat Claude: proses sync kode promo Live Hub.",
   "batal-sync": "Permintaan sinkronisasi dibatalkan.",

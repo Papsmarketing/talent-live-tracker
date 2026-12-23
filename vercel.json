@@ -4,6 +4,7 @@
   "crons": [
     { "path": "/api/promo/sync", "schedule": "0 7 * * *" },
     { "path": "/api/promo/sync", "schedule": "0 11 * * *" },
-    { "path": "/api/promo/sync", "schedule": "0 14 * * *" }
+    { "path": "/api/promo/sync", "schedule": "0 14 * * *" },
+    { "path": "/api/marketplace/sync", "schedule": "0 23 * * *" }
   ]
 }
