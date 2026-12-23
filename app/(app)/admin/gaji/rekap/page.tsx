@@ -98,7 +98,7 @@ export default async function RekapBayar({ searchParams }: { searchParams: Promi
             ))}</tbody>
           </table></div>
 
-          <h3>Data live ({t.l.length} sesi, {menitKeJam(t.menit)})</h3>
+          <h3>Data live ({t.l.length} siaran, {menitKeJam(t.menit)})</h3>
           <div className="table-wrap"><table>
             <thead><tr><th>Tanggal</th><th>Mulai</th><th>Akun</th><th className="num">Durasi</th><th className="num">Tayangan</th><th className="num">Penonton unik</th><th className="num">Puncak</th></tr></thead>
             <tbody>{t.l.map((r) => (
