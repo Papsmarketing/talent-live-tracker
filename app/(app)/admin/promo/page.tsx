@@ -5,9 +5,11 @@ import { attribute, dateRange, sumBy, type PromoCode, type PromoDaily } from "@/
 import { fmtNum } from "@/lib/perf";
 import { LineChart, SERIES_COLORS } from "@/components/Chart";
 import { Notice } from "@/components/Notice";
-import { aturFitur, aturKode, batalSinkron, mintaSinkron, simpanKode } from "../actions";
+import { aturFitur, aturKode, simpanKode, sinkronSekarang } from "../actions";
 import { addDays, hariIni } from "@/lib/time";
 import { featureOn } from "@/lib/features";
+
+export const maxDuration = 60;
 
 export default async function AdminPromo({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; ok?: string; e?: string }> }) {
   await requireAdmin();
@@ -38,11 +40,8 @@ export default async function AdminPromo({ searchParams }: { searchParams: Promi
     supabase.from("promo_sales_daily").select("centil_source_id, code, sale_date, trx_success, buyers_unique, revenue_idr").gte("sale_date", r.start).lte("sale_date", r.end),
     supabase.from("talents").select("id, nickname, is_active").order("nickname"),
     supabase.from("live_accounts").select("code, name").order("name"),
-    supabase.from("sync_runs").select("finished_at, status, rows, error").eq("kind", "centil_promo").order("started_at", { ascending: false }).limit(1),
+    supabase.from("sync_runs").select("finished_at, status, rows, error").eq("kind", "centil_promo").order("started_at", { ascending: false }).limit(5),
   ]);
-  const { data: requests } = await supabase.from("sync_requests")
-    .select("id, range_start, range_end, status, requested_at, finished_at, rows, note").order("requested_at", { ascending: false }).limit(5);
-  const active = (requests ?? []).find((q) => q.status === "pending" || q.status === "processing");
   const nick = new Map((talents ?? []).map((t) => [t.id, t.nickname]));
   const acc = new Map((accounts ?? []).map((a) => [a.code, a.name]));
   const rows = attribute((daily ?? []) as PromoDaily[], (codes ?? []) as PromoCode[]);
@@ -60,7 +59,7 @@ export default async function AdminPromo({ searchParams }: { searchParams: Promi
     name: nick.get(id) ?? "?", color: SERIES_COLORS[i % SERIES_COLORS.length],
     values: dayKeys.map((k) => rows.filter((x) => x.talent_id === id && x.sale_date === k).reduce((a, x) => a + x.revenue, 0)),
   }));
-  const sync = lastSync?.[0];
+  const sync = lastSync?.find((x) => x.status === "success");
   const noData = (daily ?? []).length === 0;
 
   return (
@@ -68,7 +67,7 @@ export default async function AdminPromo({ searchParams }: { searchParams: Promi
       <div className="page-head">
         <div>
           <h1>Kode promo</h1>
-          <p>{tanggalPanjang(r.start)} sampai {tanggalPanjang(r.end)}. Data dari Centil, transaksi sukses saja.</p>
+          <p>{tanggalPanjang(r.start)} sampai {tanggalPanjang(r.end)}. Data dari Markaz, transaksi sukses saja.</p>
         </div>
       </div>
       <Notice ok={sp.ok} e={sp.e} />
@@ -85,7 +84,7 @@ export default async function AdminPromo({ searchParams }: { searchParams: Promi
       {noData ? (
         <div className="panel empty">
           <strong>Belum ada data penjualan kode promo untuk periode ini</strong>
-          Data masuk otomatis setelah template Centil #110 disetujui dan sinkronisasi berjalan.
+          Data masuk otomatis tiap jam 14.00, 18.00, dan 21.00.
         </div>
       ) : (
         <>
@@ -164,38 +163,25 @@ export default async function AdminPromo({ searchParams }: { searchParams: Promi
         </form>
       </details>
 
-      <details className="panel" style={{ marginTop: 16 }} open={!!active || undefined}>
-        <summary><strong style={{ fontFamily: "var(--disp)", fontSize: "1.1rem" }}>Sinkronisasi dari Centil</strong> <span className="small muted">{sync ? `data terakhir masuk ${tanggalPendek(sync.finished_at)} ${jam(sync.finished_at)}` : "belum pernah sinkronisasi"}</span></summary>
+      <details className="panel" style={{ marginTop: 16 }}>
+        <summary><strong style={{ fontFamily: "var(--disp)", fontSize: "1.1rem" }}>Sinkronisasi penjualan</strong> <span className="small muted">{sync?.finished_at ? `data terakhir masuk ${tanggalPendek(sync.finished_at)} ${jam(sync.finished_at)}` : "belum pernah sinkronisasi"}</span></summary>
         <div style={{ marginTop: 12 }}>
-          {active ? (
-            <div className="row">
-              <span className="badge badge-pending">{active.status === "processing" ? "Sedang diproses" : "Menunggu Claude"}</span>
-              <span className="small">{tanggalPendek(active.range_start)} s.d. {tanggalPendek(active.range_end)}, diminta {jam(active.requested_at)}</span>
-              {active.status === "pending" && (
-                <form action={batalSinkron}><input type="hidden" name="id" value={active.id} /><button className="btn btn-ghost btn-sm" type="submit">Batalkan</button></form>
-              )}
-            </div>
-          ) : (
-            <form action={mintaSinkron} className="row">
-              <input type="hidden" name="from" value={r.start} /><input type="hidden" name="to" value={r.end} />
-              <label className="row small" style={{ gap: 6 }}>Dari <input type="date" name="sync_from" defaultValue={addDays(hariIni(), -6)} style={{ width: "auto" }} /></label>
-              <label className="row small" style={{ gap: 6 }}>Sampai <input type="date" name="sync_to" defaultValue={hariIni()} max={hariIni()} style={{ width: "auto" }} /></label>
-              <button className="btn" type="submit">Minta sinkronisasi</button>
-            </form>
-          )}
-          <p className="metric-note">
-            Aplikasi tidak mengakses Centil langsung. Setelah menekan tombol, ketik di chat Claude (project Live Hub): "proses sync kode promo Live Hub". Setelah Claude selesai, muat ulang halaman ini.
-          </p>
-          {(requests ?? []).length > 0 && (
+          <form action={sinkronSekarang} className="row">
+            <input type="hidden" name="from" value={r.start} /><input type="hidden" name="to" value={r.end} />
+            <label className="row small" style={{ gap: 6 }}>Dari <input type="date" name="sync_from" defaultValue={addDays(hariIni(), -6)} style={{ width: "auto" }} /></label>
+            <label className="row small" style={{ gap: 6 }}>Sampai <input type="date" name="sync_to" defaultValue={hariIni()} max={hariIni()} style={{ width: "auto" }} /></label>
+            <button className="btn" type="submit">Sinkronkan sekarang</button>
+          </form>
+          <p className="metric-note">Otomatis tiap jam 14.00, 18.00, dan 21.00 (bisa bergeser sampai satu jam) untuk 7 hari terakhir.</p>
+          {(lastSync ?? []).length > 0 && (
             <div className="table-wrap" style={{ marginTop: 10 }}><table>
-              <thead><tr><th>Diminta</th><th>Rentang</th><th>Status</th><th className="num">Baris</th><th>Catatan</th></tr></thead>
-              <tbody>{(requests ?? []).map((q) => (
-                <tr key={q.id}>
-                  <td className="nw small">{tanggalPendek(q.requested_at)} {jam(q.requested_at)}</td>
-                  <td className="nw small">{q.range_start} s.d. {q.range_end}</td>
-                  <td><span className={`badge ${q.status === "done" ? "badge-approved" : q.status === "failed" ? "badge-rejected" : "badge-pending"}`}>
-                    {({ pending: "Menunggu", processing: "Diproses", done: "Selesai", failed: "Gagal" } as Record<string, string>)[q.status]}</span></td>
-                  <td className="num">{q.rows ?? "–"}</td><td className="small">{q.note ?? ""}</td>
+              <thead><tr><th>Waktu</th><th>Status</th><th className="num">Baris</th><th>Catatan</th></tr></thead>
+              <tbody>{(lastSync ?? []).map((q, i) => (
+                <tr key={i}>
+                  <td className="nw small">{q.finished_at ? `${tanggalPendek(q.finished_at)} ${jam(q.finished_at)}` : "–"}</td>
+                  <td><span className={`badge ${q.status === "success" ? "badge-approved" : q.status === "failed" ? "badge-rejected" : "badge-pending"}`}>
+                    {q.status === "success" ? "Selesai" : q.status === "failed" ? "Gagal" : "Berjalan"}</span></td>
+                  <td className="num">{q.rows ?? "–"}</td><td className="small">{q.error ?? ""}</td>
                 </tr>
               ))}</tbody>
             </table></div>
