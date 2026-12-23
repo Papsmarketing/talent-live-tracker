@@ -16,8 +16,8 @@ export async function sinkronPromo(start = addDays(hariIni(), -6), end = hariIni
     run ? db.from("sync_runs").update({ finished_at: new Date().toISOString(), ...v }).eq("id", run.id) : null;
 
   try {
-    const key = process.env.MARKAZ_API_KEY;
-    if (!key) throw new Error("MARKAZ_API_KEY belum diisi di environment Vercel.");
+    const key = process.env.MARKAZ_API_KEY_KODEPROMO;
+    if (!key) throw new Error("MARKAZ_API_KEY_KODEPROMO belum diisi di environment Vercel.");
     const { data: codes, error: e1 } = await db.from("promo_codes").select("code, centil_source_id").eq("is_active", true);
     const { data: lama, error: e2 } = await db.from("promo_sales_daily")
       .select("centil_source_id, code, sale_date").gte("sale_date", start).lte("sale_date", end);
