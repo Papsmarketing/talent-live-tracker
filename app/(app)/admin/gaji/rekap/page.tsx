@@ -53,7 +53,7 @@ export default async function RekapBayar({ searchParams }: { searchParams: Promi
       menit: l.reduce((n, r) => n + (r.duration_minutes ?? 0), 0),
       hitung: (s: string) => a.filter((r) => r.state === s).length,
     };
-  }).filter((t) => t.a.length + t.l.length + t.p.length + t.kode.length > 0);
+  }).filter((t) => t.a.length + t.l.length + t.p.length > 0);
 
   const total = list.reduce((n, t) => ({ jam: n.jam + t.jam, gaji: n.gaji + t.gaji, menit: n.menit + t.menit }), { jam: 0, gaji: 0, menit: 0 });
   const angka = (n: number | null) => (n === null ? "-" : n.toLocaleString("id-ID"));
