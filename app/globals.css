@@ -342,3 +342,18 @@ table.daily .sticky { position: sticky; left: 0; background: var(--surface); z-i
 .room-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .85rem; background: var(--surface); border: var(--b); border-radius: 999px; padding: 2px 10px; }
 .notice-warn { background: var(--yellow); }
 .shadow-mode { background: var(--sky); }
+
+/* cetak rekap pembayaran */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .side, .tabbar, .mobile-top, .shadow-mode, .nav-progress, .no-print { display: none !important; }
+  .shell { display: block; min-height: 0; }
+  .main { padding: 0; margin: 0; max-width: none; }
+  body { background: #fff; }
+  .rekap .panel { box-shadow: none; border: 0; padding: 0; }
+  .rekap .table-wrap { overflow: visible; margin: 0; padding: 0; }
+  .rekap table { font-size: 9pt; min-width: 0; }
+  .rekap th, .rekap td { padding: 3px 4px; }
+  .rekap tr { break-inside: avoid; }
+  .rekap-talent { break-before: page; }
+}

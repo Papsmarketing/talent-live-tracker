@@ -48,7 +48,8 @@ export default async function AdminGaji({ searchParams }: { searchParams: Promis
       <PeriodPicker base="/admin/gaji" period={period} startDay={day} />
       <div className="row" style={{ marginTop: -8, marginBottom: 20 }}>
         <a className="btn" href={`/api/export/gaji?from=${period.start}&to=${period.end}`} download>Unduh Excel ({period.label})</a>
-        <span className="small muted">Isi: ringkasan per talent (aplikasi, sesi, kehadiran, kode promo, total gaji) dan rincian per sesi.</span>
+        <Link className="btn" href={`/admin/gaji/rekap?from=${period.start}&to=${period.end}`}>Rekap absensi &amp; data live (PDF)</Link>
+        <span className="small muted">Excel berisi: ringkasan per talent (aplikasi, sesi, kehadiran, kode promo, total gaji) dan rincian per sesi.</span>
       </div>
 
       <div className="stats" style={{ marginBottom: 20 }}>
