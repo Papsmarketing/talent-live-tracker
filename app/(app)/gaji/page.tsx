@@ -41,6 +41,7 @@ export default async function GajiSaya({ searchParams }: { searchParams: Promise
           <div className="list">
             {(periods as PayPeriod[]).map((p) => (
               <div key={p.id} className="li">
+                <span className="av c2" aria-hidden>Rp</span>
                 <div>
                   <div className="t">{periodeLabel(p)}</div>
                   <div className="chg"><span className={`badge ${disetujui.has(p.id) ? "badge-hadir" : "badge-pending"}`}>{disetujui.has(p.id) ? "sudah kamu setujui" : "perlu kamu cek"}</span></div>

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { rupiah, tanggalPanjang } from "@/lib/time";
 import { periodeLabel, type PayPeriod, type PayReview } from "@/lib/pay";
 import { Notice } from "@/components/Notice";
+import { Avatar } from "@/components/Avatar";
 import type { SlotPay } from "@/components/SlotPayList";
 import { buatPeriodeBayar, hapusPeriodeBayar } from "../../actions";
 
@@ -56,6 +57,7 @@ export default async function PeriodeBayar({ searchParams }: { searchParams: Pro
             <div className="list">
               {per.map((t) => (
                 <div key={t.id} className="li">
+                  <Avatar name={t.nickname} />
                   <div>
                     <div className="t">{t.nickname}</div>
                     <div className="chg">
