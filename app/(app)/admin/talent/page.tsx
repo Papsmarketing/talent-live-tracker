@@ -1,18 +1,20 @@
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Notice } from "@/components/Notice";
-import { aturAktif, buatAkun, mulaiLihatSebagai, resetSandi, simpanTalent } from "../actions";
+import { aturAktif, buatAkun, mulaiLihatSebagai, resetSandi, simpanPembayaran, simpanTalent } from "../actions";
 import { displayLogin } from "@/lib/username";
 
 export default async function AdminTalent({ searchParams }: { searchParams: Promise<{ ok?: string; e?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const supabase = await createClient();
-  const [{ data: talents }, { data: profiles }, { data: codes }] = await Promise.all([
+  const [{ data: talents }, { data: profiles }, { data: codes }, { data: banks }] = await Promise.all([
     supabase.from("talents").select("id, full_name, nickname, whatsapp, email, is_active").order("is_active", { ascending: false }).order("nickname"),
     supabase.from("profiles").select("id, role, talent_id"),
     supabase.from("promo_codes").select("code, talent_id, is_active"),
+    supabase.from("talent_bank").select("talent_id, bank_name, account_number, account_holder"),
   ]);
+  const bank = new Map((banks ?? []).map((b) => [b.talent_id, b]));
   const account = new Map((profiles ?? []).filter((p) => p.talent_id).map((p) => [p.talent_id!, p.id]));
   const codesOf = (id: string) => (codes ?? []).filter((c) => c.talent_id === id && c.is_active).map((c) => c.code);
   const noAccount = (talents ?? []).filter((t) => t.is_active && !account.has(t.id));
@@ -35,11 +37,25 @@ export default async function AdminTalent({ searchParams }: { searchParams: Prom
 
       <section className="panel">
         <div className="table-wrap"><table>
-          <thead><tr><th>Talent</th><th>WhatsApp</th><th>Kode promo</th><th>Username login</th><th /></tr></thead>
+          <thead><tr><th>Talent</th><th>WhatsApp &amp; rekening</th><th>Kode promo</th><th>Username login</th><th /></tr></thead>
           <tbody>{(talents ?? []).map((t) => (
             <tr key={t.id} style={t.is_active ? undefined : { opacity: 0.55 }}>
               <td><strong>{t.nickname}</strong><div className="small muted">{t.full_name}{t.is_active ? "" : " (tidak aktif)"}</div></td>
-              <td className="small">{t.whatsapp ?? "–"}</td>
+              <td className="small">
+                {t.whatsapp ?? "–"}
+                <div>{bank.get(t.id)?.account_number ? `${bank.get(t.id)!.bank_name ?? ""} ${bank.get(t.id)!.account_number}` : "Rekening belum diisi"}</div>
+                <details>
+                  <summary style={{ cursor: "pointer" }}>Ubah</summary>
+                  <form action={simpanPembayaran} style={{ display: "grid", gap: 6, marginTop: 6, minWidth: 190 }}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <input name="whatsapp" inputMode="tel" defaultValue={t.whatsapp ?? ""} placeholder="WhatsApp 62812..." aria-label="Nomor WhatsApp" />
+                    <input name="bank_name" defaultValue={bank.get(t.id)?.bank_name ?? ""} placeholder="Nama bank" aria-label="Nama bank" />
+                    <input name="account_number" inputMode="numeric" defaultValue={bank.get(t.id)?.account_number ?? ""} placeholder="Nomor rekening" aria-label="Nomor rekening" />
+                    <input name="account_holder" defaultValue={bank.get(t.id)?.account_holder ?? ""} placeholder="Atas nama" aria-label="Nama pemilik rekening" />
+                    <button className="btn btn-sm" type="submit">Simpan</button>
+                  </form>
+                </details>
+              </td>
               <td className="small">{codesOf(t.id).join(", ") || "–"}</td>
               <td className="small">
                 {account.has(t.id) ? (

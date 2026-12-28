@@ -20,12 +20,13 @@ export default async function Slip({ searchParams }: { searchParams: Promise<{ p
   const { data: per } = await supabase.from("pay_periods").select("*").eq("id", sp.p).maybeSingle();
   if (!per) notFound();
   const period = per as PayPeriod;
-  const [{ data: talent }, { data: att }, { data: pay }, { data: accounts }, { data: review }] = await Promise.all([
-    supabase.from("talents").select("nickname, full_name").eq("id", talentId).maybeSingle(),
+  const [{ data: talent }, { data: att }, { data: pay }, { data: accounts }, { data: review }, { data: bank }] = await Promise.all([
+    supabase.from("talents").select("nickname, full_name, whatsapp").eq("id", talentId).maybeSingle(),
     supabase.from("v_attendance").select("*").eq("talent_id", talentId).gte("slot_date", period.start_date).lte("slot_date", period.end_date).order("start_at"),
     supabase.from("v_slot_pay").select("*").eq("talent_id", talentId).gte("slot_date", period.start_date).lte("slot_date", period.end_date).order("slot_date").order("sesi"),
     supabase.from("live_accounts").select("code, name"),
     supabase.from("pay_reviews").select("*").eq("period_id", period.id).eq("talent_id", talentId).maybeSingle(),
+    supabase.from("talent_bank").select("bank_name, account_number, account_holder").eq("talent_id", talentId).maybeSingle(),
   ]);
   const accName = new Map((accounts ?? []).map((a) => [a.code, a.name]));
   const slots = ((att ?? []) as AttRow[]).filter((r) => r.state !== "terjadwal");
@@ -52,6 +53,9 @@ export default async function Slip({ searchParams }: { searchParams: Promise<{ p
         <p><strong>{nama}</strong><br />Periode {periodeLabel(period)}{period.pay_date ? <><br />Tanggal bayar {tanggalPanjang(period.pay_date)}</> : null}</p>
         <div className="table-wrap"><table>
           <tbody>
+            <tr><td>WhatsApp</td><td className="num">{talent?.whatsapp ?? "-"}</td></tr>
+            <tr><td>Bank</td><td className="num">{bank?.bank_name ?? "-"}</td></tr>
+            <tr><td>Nomor rekening</td><td className="num">{bank?.account_number ?? "-"}{bank?.account_holder ? ` a.n. ${bank.account_holder}` : ""}</td></tr>
             <tr><td>Hadir / izin / tidak hadir</td><td className="num">{hitung("hadir")} / {hitung("izin")} / {hitung("alpha")}</td></tr>
             <tr><td>Total durasi live</td><td className="num">{menitKeJam(menit)}</td></tr>
             <tr><td>Jam dibayar</td><td className="num">{hours} jam</td></tr>

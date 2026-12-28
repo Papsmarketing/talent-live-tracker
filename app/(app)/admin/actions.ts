@@ -573,3 +573,22 @@ export async function hapusPeriodeBayar(formData: FormData) {
   revalidatePath("/admin/gaji/periode");
   back("/admin/gaji/periode", { ok: "periode-hapus" });
 }
+
+// ---------------------------------------------------------------- data pembayaran talent
+export async function simpanPembayaran(formData: FormData) {
+  await requireAdmin();
+  const path = "/admin/talent";
+  const id = s(formData.get("id"));
+  const rek = s(formData.get("account_number")).replace(/[\s.-]/g, "");
+  if (rek && !/^\d{5,25}$/.test(rek)) back(path, { e: "Nomor rekening hanya boleh berisi angka." });
+  const supabase = await createClient();
+  const { error: e1 } = await supabase.from("talents").update({ whatsapp: s(formData.get("whatsapp")) || null }).eq("id", id);
+  if (e1) back(path, { e: e1.message });
+  const { error } = await supabase.from("talent_bank").upsert({
+    talent_id: id, bank_name: s(formData.get("bank_name")) || null, account_number: rek || null,
+    account_holder: s(formData.get("account_holder")) || null, updated_at: new Date().toISOString(),
+  });
+  if (error) back(path, { e: `Gagal menyimpan rekening: ${error.message}` });
+  revalidatePath(path);
+  back(path, { ok: "talent" });
+}
