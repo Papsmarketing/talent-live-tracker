@@ -84,6 +84,12 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
     : sim === "selesai" ? { checked_in_at: new Date(now - 125 * 60_000).toISOString(), checked_out_at: new Date(now).toISOString() as string | null }
     : undefined;
 
+  const [{ data: lastPay }, { data: myReviews }] = await Promise.all([
+    supabase.from("pay_periods").select("id").order("start_date", { ascending: false }).limit(1),
+    supabase.from("pay_reviews").select("period_id").eq("talent_id", me.talentId!),
+  ]);
+  const cekId = (lastPay ?? []).find((p) => !(myReviews ?? []).some((v) => v.period_id === p.id))?.id;
+
   const nickOfMe = () => me.nickname ?? "Talent ini";
   let hero: React.ReactNode;
   if (!hf) {
@@ -158,6 +164,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
         <span className="sticker">{todays.length} slot hari ini</span>
       </div>
       <Notice ok={sp.ok} e={sp.e} />
+      {cekId && <div className="notice notice-warn">Gaji akan dicairkan. <Link href={`/slip?p=${cekId}`}>Cek absensimu dulu</Link>.</div>}
       {me.impersonating && (
         <section className="panel" style={{ marginBottom: 18 }}>
           <div className="panel-head"><h2>Simulasi absen</h2><span className="small muted">hanya tampilan, tidak ada yang tersimpan</span></div>

@@ -235,3 +235,29 @@ export async function absenLuarJadwal(formData: FormData) {
   revalidatePath("/");
   back("/", { ok: "luar-jadwal" });
 }
+
+// ---------------------------------------------------------------- cek absensi sebelum gaji cair
+export async function setujuiAbsensi(formData: FormData) {
+  const me = await getMe();
+  const periodId = String(formData.get("period_id") ?? "");
+  const path = `/slip?p=${encodeURIComponent(periodId)}`;
+  const gagal = (e: string): never => redirect(`${path}&${new URLSearchParams({ e })}`);
+  if (me.impersonating) gagal("Mode akun bayangan hanya untuk melihat.");
+  if (!me.talentId) gagal("Akun ini tidak tertaut ke talent.");
+  const supabase = await createClient();
+  const { data: p } = await supabase.from("pay_periods").select("start_date, end_date").eq("id", periodId).maybeSingle();
+  if (!p) gagal("Periode tidak ditemukan.");
+  // nilai dihitung ulang di server, tidak diambil dari form
+  const { data: rows, error: e1 } = await supabase.from("v_slot_pay").select("amount, jam_sesi")
+    .eq("talent_id", me.talentId!).gte("slot_date", p!.start_date).lte("slot_date", p!.end_date);
+  if (e1) gagal("Gagal membaca data gaji. Coba lagi.");
+  const { error } = await supabase.from("pay_reviews").upsert({
+    period_id: periodId, talent_id: me.talentId,
+    amount: (rows ?? []).reduce((n, r) => n + Number(r.amount), 0),
+    hours: (rows ?? []).reduce((n, r) => n + Number(r.jam_sesi), 0),
+    approved_at: new Date().toISOString(),
+  }, { onConflict: "period_id,talent_id" });
+  if (error) gagal("Gagal menyimpan persetujuan. Coba lagi.");
+  revalidatePath("/slip");
+  redirect(`${path}&ok=setuju-absen`);
+}

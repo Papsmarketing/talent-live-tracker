@@ -544,3 +544,32 @@ export async function sinkronMarketplace() {
   revalidatePath("/admin/marketplace");
   back("/admin/marketplace", gagal ? { e: gagal } : { ok: "sinkron" });
 }
+
+// ---------------------------------------------------------------- periode pembayaran
+export async function buatPeriodeBayar(formData: FormData) {
+  await requireAdmin();
+  const path = "/admin/gaji/periode";
+  const start = s(formData.get("start_date"));
+  const end = s(formData.get("end_date"));
+  const pay = s(formData.get("pay_date"));
+  const wa = s(formData.get("wa")).replace(/\D/g, "").replace(/^0/, "62");
+  if (!isYmd(start) || !isYmd(end) || end < start) back(path, { e: "Isi rentang tanggal dengan benar." });
+  if (wa.length < 10) back(path, { e: "Nomor WhatsApp tidak valid." });
+  const supabase = await createClient();
+  // rentang tidak boleh tumpang tindih, supaya satu sesi tidak terbayar dua kali
+  const { data: bentrok } = await supabase.from("pay_periods").select("id").lte("start_date", end).gte("end_date", start).limit(1);
+  if (bentrok?.length) back(path, { e: "Rentang ini bertabrakan dengan periode yang sudah ada, sebagian sesi bisa terbayar dua kali." });
+  const { error } = await supabase.from("pay_periods").insert({ start_date: start, end_date: end, pay_date: isYmd(pay) ? pay : null, wa_konfirmasi: wa });
+  if (error) back(path, { e: `Gagal menyimpan: ${error.message}` });
+  revalidatePath(path);
+  back(path, { ok: "periode" });
+}
+
+export async function hapusPeriodeBayar(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("pay_periods").delete().eq("id", s(formData.get("id")));
+  if (error) back("/admin/gaji/periode", { e: error.message });
+  revalidatePath("/admin/gaji/periode");
+  back("/admin/gaji/periode", { ok: "periode-hapus" });
+}
