@@ -2,6 +2,7 @@
 // Lokasi di GitHub: app/(app)/actions.ts
 
 import { redirect } from "next/navigation";
+import { sudahBerakhir } from "@/lib/pay";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getMe } from "@/lib/auth";
@@ -247,6 +248,7 @@ export async function setujuiAbsensi(formData: FormData) {
   const supabase = await createClient();
   const { data: p } = await supabase.from("pay_periods").select("start_date, end_date").eq("id", periodId).maybeSingle();
   if (!p) gagal("Periode tidak ditemukan.");
+  if (!sudahBerakhir(p!)) gagal("Periode ini belum berakhir. Persetujuan dibuka setelah tanggal terakhirnya.");
   // nilai dihitung ulang di server, tidak diambil dari form
   const { data: rows, error: e1 } = await supabase.from("v_slot_pay").select("amount, jam_sesi")
     .eq("talent_id", me.talentId!).gte("slot_date", p!.start_date).lte("slot_date", p!.end_date);

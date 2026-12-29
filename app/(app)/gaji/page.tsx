@@ -6,7 +6,7 @@ import { payrollStartDay, resolvePeriod } from "@/lib/period";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { SlotPayList, type SlotPay } from "@/components/SlotPayList";
 import Link from "next/link";
-import { periodeLabel, type PayPeriod } from "@/lib/pay";
+import { periodeLabel, sudahBerakhir, type PayPeriod } from "@/lib/pay";
 
 export default async function GajiSaya({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; p?: string }> }) {
   const me = await getMe();
@@ -44,9 +44,9 @@ export default async function GajiSaya({ searchParams }: { searchParams: Promise
                 <span className="av c2" aria-hidden>Rp</span>
                 <div>
                   <div className="t">{periodeLabel(p)}</div>
-                  <div className="chg"><span className={`badge ${disetujui.has(p.id) ? "badge-hadir" : "badge-pending"}`}>{disetujui.has(p.id) ? "sudah kamu setujui" : "perlu kamu cek"}</span></div>
+                  <div className="chg"><span className={`badge ${disetujui.has(p.id) ? "badge-hadir" : "badge-pending"}`}>{disetujui.has(p.id) ? "sudah kamu setujui" : sudahBerakhir(p) ? "perlu kamu cek" : "masih berjalan"}</span></div>
                 </div>
-                <div className="r"><Link className="btn btn-sm" href={`/slip?p=${p.id}`}>{disetujui.has(p.id) ? "Slip gaji" : "Cek absensi"}</Link></div>
+                <div className="r"><Link className="btn btn-sm" href={`/slip?p=${p.id}`}>{disetujui.has(p.id) || !sudahBerakhir(p) ? "Slip gaji" : "Cek absensi"}</Link></div>
               </div>
             ))}
           </div>

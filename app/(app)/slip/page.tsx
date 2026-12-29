@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getMe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { jam, menitKeJam, rupiah, tanggalPanjang, tanggalPendek } from "@/lib/time";
-import { periodeLabel, type PayPeriod, type PayReview } from "@/lib/pay";
+import { periodeLabel, sudahBerakhir, type PayPeriod, type PayReview } from "@/lib/pay";
 import { STATUS_LABEL, type AttRow } from "@/components/AttendanceTable";
 import { PrintButton } from "@/components/PrintButton";
 import { Notice } from "@/components/Notice";
@@ -86,7 +86,14 @@ export default async function Slip({ searchParams }: { searchParams: Promise<{ p
         </table></div>
       </section>
 
-      {me.role === "talent" && (!rv || berubah) && (
+      {me.role === "talent" && !sudahBerakhir(period) && (
+        <section className="panel no-print">
+          <h2>Periode masih berjalan</h2>
+          <p>Jumlah di atas masih sementara. Tombol setuju muncul setelah {tanggalPanjang(period.end_date)}.</p>
+        </section>
+      )}
+
+      {me.role === "talent" && sudahBerakhir(period) && (!rv || berubah) && (
         <section className="panel no-print">
           <h2>Cek dulu sebelum gaji dicairkan</h2>
           <p>Apakah absensi dan jumlah di atas sudah sesuai?</p>

@@ -85,7 +85,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
     : undefined;
 
   const [{ data: lastPay }, { data: myReviews }] = await Promise.all([
-    supabase.from("pay_periods").select("id").order("start_date", { ascending: false }).limit(1),
+    supabase.from("pay_periods").select("id").lt("end_date", today).order("start_date", { ascending: false }).limit(1),
     supabase.from("pay_reviews").select("period_id").eq("talent_id", me.talentId!),
   ]);
   const cekId = (lastPay ?? []).find((p) => !(myReviews ?? []).some((v) => v.period_id === p.id))?.id;
