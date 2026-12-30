@@ -40,6 +40,7 @@ const ADMIN_ANALISIS: NavItem[] = [
   { href: "/admin/performa", label: "Performa live" },
   { href: "/admin/promo", label: "Kode promo" },
   { href: "/admin/marketplace", label: "Marketplace" },
+  { href: "/api/marketplace-cerebrum", label: "Marketplace Cerebrum" },
 ];
 const ADMIN_ATUR: NavItem[] = [
   { href: "/admin/talent", label: "Talent & akun" },

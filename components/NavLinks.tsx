@@ -14,11 +14,16 @@ export function NavLinks({ items, className }: { items: NavItem[]; className?: s
   const path = usePathname();
   return (
     <nav className={className}>
-      {items.map((i) => (
-        <Link key={i.href} href={i.href} aria-current={isActive(path, i.href) ? "page" : undefined}>
-          {i.label}
-        </Link>
-      ))}
+      {items.map((i) =>
+        // Rute /api mengalihkan ke luar aplikasi: <a> biasa supaya tidak di-prefetch.
+        i.href.startsWith("/api/") ? (
+          <a key={i.href} href={i.href} target="_blank" rel="noopener">{i.label}</a>
+        ) : (
+          <Link key={i.href} href={i.href} aria-current={isActive(path, i.href) ? "page" : undefined}>
+            {i.label}
+          </Link>
+        ),
+      )}
     </nav>
   );
 }

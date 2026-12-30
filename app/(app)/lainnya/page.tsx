@@ -20,6 +20,7 @@ export default async function Lainnya() {
         { href: "/admin/performa", title: "Performa", desc: "Tayangan & peringkat" },
         ...(promoOn ? [{ href: "/admin/promo", title: "Kode promo", desc: "Sales per talent" }] : []),
         { href: "/admin/marketplace", title: "Marketplace", desc: "Penjualan Shopee & TikTok" },
+        { href: "/api/marketplace-cerebrum", title: "Marketplace Cerebrum", desc: "Stok coupon pengganti" },
         { href: "/admin/talent", title: "Talent & akun", desc: "Login & data talent" },
         { href: "/admin/admin", title: "Kelola admin", desc: "Tambah & reset sandi" },
         { href: "/admin/ruangan", title: "Ruangan live", desc: "Ruangan per aplikasi" },
@@ -40,9 +41,13 @@ export default async function Lainnya() {
     <>
       <div className="page-head"><div><h1>Lainnya</h1><p>Masuk sebagai {me.nickname ?? displayLogin(me.email)}</p></div></div>
       <div className="menu-grid">
-        {tiles.map((t) => (
-          <Link key={t.href} href={t.href} className="menu-tile"><strong>{t.title}</strong><span>{t.desc}</span></Link>
-        ))}
+        {tiles.map((t) =>
+          t.href.startsWith("/api/") ? (
+            <a key={t.href} href={t.href} target="_blank" rel="noopener" className="menu-tile"><strong>{t.title}</strong><span>{t.desc}</span></a>
+          ) : (
+            <Link key={t.href} href={t.href} className="menu-tile"><strong>{t.title}</strong><span>{t.desc}</span></Link>
+          ),
+        )}
       </div>
       <form action={logout} style={{ marginTop: 24 }}><button className="btn btn-ghost" type="submit">Keluar</button></form>
     </>
