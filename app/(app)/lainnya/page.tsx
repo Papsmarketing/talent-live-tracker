@@ -20,7 +20,7 @@ export default async function Lainnya() {
         { href: "/admin/performa", title: "Performa", desc: "Tayangan & peringkat" },
         ...(promoOn ? [{ href: "/admin/promo", title: "Kode promo", desc: "Sales per talent" }] : []),
         { href: "/admin/marketplace", title: "Marketplace", desc: "Penjualan Shopee & TikTok" },
-        { href: "/api/marketplace-cerebrum", title: "Marketplace Cerebrum", desc: "Stok coupon pengganti" },
+        { href: "/api/marketplace-cerebrum", title: "Backup Voucher Bimbel", desc: "Kode voucher pengganti" },
         { href: "/admin/talent", title: "Talent & akun", desc: "Login & data talent" },
         { href: "/admin/admin", title: "Kelola admin", desc: "Tambah & reset sandi" },
         { href: "/admin/ruangan", title: "Ruangan live", desc: "Ruangan per aplikasi" },
