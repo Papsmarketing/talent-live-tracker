@@ -18,3 +18,7 @@ Token diperbarui otomatis saat sinkron. Jika sinkron mati lama sampai refresh to
 `node --test lib/marketplace-sign.test.mjs`
 
 Data tampil di menu **Marketplace** (admin). Tombol "Sinkronkan sekarang" menarik 15 hari terakhir.
+
+## Tanpa API: upload file
+Ekspor daftar pesanan dari Seller Centre (.xlsx/.csv), lalu upload di menu Marketplace. Hanya kolom pesanan dan produk yang dibaca.
+`node --test lib/marketplace-import.test.mjs`

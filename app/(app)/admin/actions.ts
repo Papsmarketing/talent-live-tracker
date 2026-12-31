@@ -5,10 +5,11 @@ import { revalidatePath } from "next/cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireAdmin, VIEW_AS_COOKIE } from "@/lib/auth";
 import { cookies } from "next/headers";
-import { addDays, isYmd, keISO } from "@/lib/time";
+import { addDays, isYmd, keISO, TZ } from "@/lib/time";
 import { toLoginEmail, validUsername } from "@/lib/username";
 import { sinkronPromo } from "@/lib/promo-sync";
 import { syncMarketplace } from "@/lib/marketplace";
+import { parseFile } from "@/lib/marketplace-import";
 
 function back(path: string, params: Record<string, string>): never {
   redirect(`${path}?${new URLSearchParams(params)}`);
@@ -592,3 +593,29 @@ export async function simpanPembayaran(formData: FormData) {
   revalidatePath(path);
   back(path, { ok: "talent" });
 }
+
+export async function unggahPesanan(formData: FormData) {
+  await requireAdmin();
+  const platform = s(formData.get("platform"));
+  const file = formData.get("file");
+  if ((platform !== "shopee" && platform !== "tiktok") || !(file instanceof File) || !file.size) {
+    back("/admin/marketplace", { e: "Pilih platform dan file pesanan." });
+  }
+  let gagal = "", jumlah = 0, dilewati = 0, bulan = "";
+  try {
+    const hasil = await parseFile(file.name, Buffer.from(await file.arrayBuffer()));
+    jumlah = hasil.orders.length; dilewati = hasil.dilewati;
+    if (!jumlah) throw new Error("Tidak ada pesanan yang terbaca di file.");
+    bulan = hasil.orders.map((o) => keWib(o.ordered_at)).sort().at(-1)!.slice(0, 7);
+    const synced_at = new Date().toISOString();
+    const db = createServiceClient();
+    for (let i = 0; i < jumlah; i += 1000) {
+      const rows = hasil.orders.slice(i, i + 1000).map((o) => ({ ...o, platform, shop_id: "upload", currency: "IDR", synced_at }));
+      const { error } = await db.from("marketplace_orders").upsert(rows, { onConflict: "platform,shop_id,order_id" });
+      if (error) throw new Error(error.message);
+    }
+  } catch (e) { gagal = (e as Error).message.slice(0, 600); }
+  revalidatePath("/admin/marketplace");
+  back("/admin/marketplace", gagal ? { e: gagal } : { m: bulan, n: String(jumlah), x: String(dilewati) });
+}
+const keWib = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));

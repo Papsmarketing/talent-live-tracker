@@ -4,15 +4,15 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { jam, keISO, rupiah, addDays, tanggalPendek } from "@/lib/time";
 import { resolveRange } from "@/lib/range";
 import { Notice } from "@/components/Notice";
-import { sinkronMarketplace } from "../actions";
+import { sinkronMarketplace, unggahPesanan } from "../actions";
 
 export const maxDuration = 60;
 
 type Order = { platform: string; order_id: string; status: string; total: number; ordered_at: string; items: { name: string; qty: number }[] };
-const BATAL = new Set(["UNPAID", "CANCELLED", "IN_CANCEL"]); // tidak dihitung sebagai penjualan
+const BATAL = /unpaid|cancel|batal|belum (di)?bayar/i; // status API dan file ekspor yang bukan penjualan
 const NAMA: Record<string, string> = { shopee: "Shopee", tiktok: "TikTok Shop" };
 
-export default async function AdminMarketplace({ searchParams }: { searchParams: Promise<{ m?: string; ok?: string; e?: string }> }) {
+export default async function AdminMarketplace({ searchParams }: { searchParams: Promise<{ m?: string; ok?: string; e?: string; n?: string; x?: string }> }) {
   await requireAdmin(); // wajib sebelum memakai service role
   const sp = await searchParams;
   const r = resolveRange({ m: sp.m });
@@ -28,7 +28,7 @@ export default async function AdminMarketplace({ searchParams }: { searchParams:
     );
   }
 
-  const orders: Order[] = [];
+  let orders: Order[] = [];
   let gagal = sp.e;
   // Supabase membatasi 1000 baris per permintaan.
   for (let i = 0; ; i += 1000) {
@@ -40,7 +40,10 @@ export default async function AdminMarketplace({ searchParams }: { searchParams:
     if (data.length < 1000) break;
   }
 
-  const terjual = orders.filter((o) => !BATAL.has(o.status));
+  // Pesanan yang sama bisa datang dari upload dan dari API: hitung sekali.
+  orders = [...new Map(orders.map((o) => [`${o.platform}-${o.order_id}`, o])).values()];
+
+  const terjual = orders.filter((o) => !BATAL.test(o.status));
   const revenue = terjual.reduce((a, o) => a + Number(o.total), 0);
   const produk = new Map<string, number>();
   terjual.forEach((o) => o.items.forEach((i) => produk.set(i.name, (produk.get(i.name) ?? 0) + i.qty)));
@@ -54,6 +57,24 @@ export default async function AdminMarketplace({ searchParams }: { searchParams:
         <span className="sticker">{rupiah(revenue)}</span>
       </div>
       <Notice ok={sp.ok} e={gagal} />
+      {sp.n && !gagal && (
+        <div className="notice notice-ok" role="status">
+          {Number(sp.n)} pesanan tersimpan.{Number(sp.x) > 0 && ` ${Number(sp.x)} baris dilewati karena tidak lengkap.`}
+        </div>
+      )}
+
+      <section className="panel" style={{ marginBottom: 20 }}>
+        <h2>Upload pesanan</h2>
+        <form action={unggahPesanan} className="row">
+          <select name="platform" required aria-label="Platform" style={{ width: "auto" }}>
+            <option value="shopee">Shopee</option>
+            <option value="tiktok">TikTok Shop</option>
+          </select>
+          <input type="file" name="file" accept=".xlsx,.csv" required aria-label="File ekspor pesanan" style={{ width: "auto" }} />
+          <button className="btn btn-sm" type="submit">Upload</button>
+        </form>
+        <p className="metric-note">File ekspor pesanan dari Seller Centre (.xlsx atau .csv, maksimal 4 MB). Data pembeli tidak disimpan. Aman diunggah ulang.</p>
+      </section>
 
       <div className="panel" style={{ marginBottom: 20 }}>
         <div className="row">
